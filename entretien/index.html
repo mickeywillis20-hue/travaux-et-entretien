@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c4335">
+  <title>Entretien de la maison — La maison de Julu</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../shell.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="shell-bar" aria-label="Accueil et applications">
+      <a class="shell-home" href="../?app=accueil">← Accueil</a>
+      <div class="shell-switch">
+        <a class="shell-switch__btn" href="../?app=travaux">Travaux</a>
+        <a class="shell-switch__btn is-active" href="./" aria-current="page">Entretien</a>
+      </div>
+    </nav>
+
+    <header class="app-header">
+      <p class="eyebrow">Carnet d'entretien de la maison</p>
+      <div class="home-row no-print">
+        <label class="sr-only" for="home-select">Logement</label>
+        <select id="home-select" aria-label="Logement"></select>
+        <button type="button" class="btn btn-small btn-secondary" id="btn-home-manage">Gérer</button>
+      </div>
+      <h1 id="home-title">Maison de Julu</h1>
+      <p class="today" id="today-line"></p>
+      <ul class="summary" id="summary" aria-label="Résumé"></ul>
+    </header>
+
+    <main>
+      <section class="toolbar no-print" aria-label="Outils">
+        <button type="button" class="btn btn-tool" id="btn-csv">Exporter en CSV</button>
+        <button type="button" class="btn btn-tool" id="btn-backup">Sauvegarder (JSON)</button>
+        <button type="button" class="btn btn-tool" id="btn-restore">Restaurer (JSON)</button>
+        <input type="file" id="file-restore" accept="application/json,.json" hidden>
+        <button type="button" class="btn btn-tool" id="btn-print">Imprimer le récapitulatif</button>
+      </section>
+
+      <div class="filters no-print" role="group" aria-label="Filtre des tâches">
+        <button type="button" class="seg is-active" data-filter="all" aria-pressed="true">Toutes</button>
+        <button type="button" class="seg" data-filter="week" aria-pressed="false">Cette semaine <span id="week-count"></span></button>
+      </div>
+
+      <section aria-labelledby="list-title">
+        <h2 id="list-title" class="section-title">Mes tâches <span class="muted" id="count"></span></h2>
+        <div id="task-list" class="task-list"></div>
+        <p id="empty-message" class="empty" hidden>
+          Aucune tâche pour le moment.<br>Ajoute une tâche avec le bouton ci-dessous.
+        </p>
+      </section>
+
+      <section class="panels no-print" aria-label="Plus d'outils">
+        <details class="panel" id="panel-history">
+          <summary>Historique et coûts par an</summary>
+          <div class="panel-body history-panel" id="history-panel"></div>
+        </details>
+
+        <details class="panel" id="panel-reminders">
+          <summary>Rappels sur le téléphone</summary>
+          <div class="panel-body">
+            <p class="panel-text" id="notif-status">Notifications désactivées.</p>
+            <button type="button" class="btn btn-primary btn-block" id="btn-notify">Activer les notifications</button>
+            <button type="button" class="btn btn-secondary btn-block" id="btn-ics-all">Ajouter tous les rappels à l'agenda (.ics)</button>
+            <button type="button" class="btn btn-secondary btn-block" id="btn-install" hidden>Installer l'application sur le téléphone</button>
+            <p class="hint">Pour être prévenu sans ouvrir l'app, ajoute les rappels à ton agenda (Google Agenda sur Android) ou installe l'application. Le fichier .ics téléchargé s'ouvre dans l'agenda et crée un rappel le jour de la date prévue, à 9 h.</p>
+          </div>
+        </details>
+
+        <details class="panel" id="panel-sync">
+          <summary>Sauvegarde et synchro entre téléphones</summary>
+          <div class="panel-body">
+            <label for="sync-code">Code de sauvegarde</label>
+            <input id="sync-code" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex. : cmk3x9...">
+            <div class="panel-actions">
+              <button type="button" class="btn btn-secondary" id="btn-sync-save">Utiliser ce code</button>
+              <button type="button" class="btn btn-secondary" id="btn-sync-create">Créer un code</button>
+              <button type="button" class="btn btn-primary" id="btn-sync-push">Envoyer</button>
+              <button type="button" class="btn btn-primary" id="btn-sync-pull">Récupérer</button>
+            </div>
+            <label class="check"><input type="checkbox" id="sync-auto"> Envoyer automatiquement à chaque modification</label>
+            <p class="hint" id="sync-status"></p>
+            <p class="hint">Le code fonctionne comme un mot de passe : ne le partage qu'avec les personnes de confiance. Les photos restent sur ce téléphone et ne sont pas envoyées.</p>
+          </div>
+        </details>
+
+        <details class="panel" id="panel-templates">
+          <summary>Modèles par saison</summary>
+          <div class="panel-body" id="templates"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <div class="add-bar no-print">
+    <button type="button" id="btn-add" class="btn btn-primary btn-add">+ Ajouter une tâche</button>
+  </div>
+
+  <dialog id="task-dialog" aria-labelledby="dialog-title">
+    <form id="task-form" novalidate>
+      <h2 id="dialog-title">Ajouter une tâche</h2>
+
+      <label for="f-name">Nom de la tâche</label>
+      <input id="f-name" type="text" required maxlength="80" autocomplete="off" placeholder="Ex. : Nettoyage des gouttières">
+
+      <label for="f-date">Dernier passage <span class="muted">(facultatif)</span></label>
+      <input id="f-date" type="date">
+
+      <label for="f-freq">Fréquence</label>
+      <select id="f-freq">
+        <option value="1">Tous les mois (1 mois)</option>
+        <option value="3">Tous les 3 mois</option>
+        <option value="6">Tous les 6 mois</option>
+        <option value="12" selected>Tous les 12 mois (1 an)</option>
+        <option value="24">Tous les 24 mois (2 ans)</option>
+        <option value="36">Tous les 36 mois (3 ans)</option>
+        <option value="custom">Autre…</option>
+      </select>
+
+      <div id="f-custom-wrap" hidden>
+        <label for="f-custom">Nombre de mois</label>
+        <input id="f-custom" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="Ex. : 18">
+      </div>
+
+      <label for="f-provider">Prestataire habituel <span class="muted">(facultatif)</span></label>
+      <input id="f-provider" type="text" maxlength="80" placeholder="Ex. : Plombier Dupont">
+
+      <label for="f-note">Note <span class="muted">(facultatif)</span></label>
+      <textarea id="f-note" rows="2" maxlength="300" placeholder="Ex. : Entreprise, numéro de contrat…"></textarea>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel">Annuler</button>
+        <button type="submit" class="btn btn-primary" id="btn-save">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <form id="history-form" novalidate>
+      <h2 id="history-title">Ajouter un passage</h2>
+      <label for="h-date">Date du passage</label>
+      <input id="h-date" type="date">
+      <label for="h-cost">Coût (€) <span class="muted">(facultatif)</span></label>
+      <input id="h-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex. : 120">
+      <label for="h-provider">Prestataire <span class="muted">(facultatif)</span></label>
+      <input id="h-provider" type="text" maxlength="80">
+      <label for="h-note">Note <span class="muted">(facultatif)</span></label>
+      <textarea id="h-note" rows="2" maxlength="300"></textarea>
+      <p class="hint" id="history-hint" hidden>Le passage est déjà enregistré. Ajoute le coût ou une note, puis « Enregistrer ». Si tu fermes, le passage reste noté à la date du jour.</p>
+      <p class="form-error" id="history-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="h-cancel">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="photo-dialog" aria-label="Photo">
+    <div class="photo-view">
+      <img id="photo-img" alt="Photo du passage">
+      <p id="photo-caption" class="muted"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="photo-close">Fermer</button>
+        <button type="button" class="btn btn-danger" id="photo-delete">Supprimer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="home-dialog" aria-labelledby="home-dialog-title">
+    <div class="home-manage">
+      <h2 id="home-dialog-title">Mes logements</h2>
+      <ul id="home-list" class="home-list"></ul>
+      <label for="home-new">Ajouter un logement</label>
+      <input id="home-new" type="text" maxlength="60" autocomplete="off" placeholder="Ex. : Maison de la mer">
+      <p class="form-error" id="home-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="home-close">Fermer</button>
+        <button type="button" class="btn btn-primary" id="home-add">Ajouter</button>
+      </div>
+    </div>
+  </dialog>
+
+  <input type="file" id="file-photo" accept="image/*" hidden>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
