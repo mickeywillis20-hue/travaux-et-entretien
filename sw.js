@@ -1,5 +1,5 @@
 /* Généré par scripts/build-sw.mjs — ne pas modifier à la main. */
-const CACHE_NAME = "julu-maison-my1fc8oh-2";
+const CACHE_NAME = "julu-maison-my1fc8oh-3";
 const PRECACHE = [
   "./",
   "./entretien/",
