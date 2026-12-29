@@ -1,5 +1,5 @@
 /* Généré par scripts/build-sw.mjs — ne pas modifier à la main. */
-const CACHE_NAME = "julu-maison-my1fc8oh";
+const CACHE_NAME = "julu-maison-my1fc8oh-2";
 const PRECACHE = [
   "./",
   "./entretien/",
@@ -20,6 +20,7 @@ const PRECACHE = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./manifest.webmanifest",
+  "./sauvegarde-drive.js",
   "./shell.css"
 ];
 const REMINDER_CACHE = 'carnet-reminders';
